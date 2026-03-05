@@ -42,10 +42,14 @@ class EnsureHotelAccess
     }
     
     /**
-     * Gérer les accès non autorisés en redirigeant vers la page précédente
+     * Gérer les accès non autorisés en redirigeant vers la page précédente (ou 403 JSON pour requêtes AJAX)
      */
     protected function handleUnauthorized(Request $request, string $message)
     {
+        if ($request->expectsJson() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
+            return response()->json(['success' => false, 'message' => $message], 403, [], JSON_UNESCAPED_UNICODE);
+        }
+
         // Essayer de rediriger vers la page précédente
         $previousUrl = session()->get('previous_url') ?? $request->header('Referer');
         
@@ -61,6 +65,12 @@ class EnsureHotelAccess
             return redirect()->route('hotel.dashboard')->with('error', $message);
         } elseif ($user->hasRole('receptionist')) {
             return redirect()->route('reception.dashboard')->with('error', $message);
+        } elseif ($user->hasRole('housekeeping')) {
+            return redirect()->route('housekeeping.dashboard')->with('error', $message);
+        } elseif ($user->hasRole('laundry')) {
+            return redirect()->route('laundry.dashboard')->with('error', $message);
+        } elseif ($user->hasRole('maintenance')) {
+            return redirect()->route('maintenance.dashboard')->with('error', $message);
         }
         
         // Dernier recours

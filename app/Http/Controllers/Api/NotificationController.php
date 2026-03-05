@@ -27,6 +27,7 @@ class NotificationController extends Controller
         $unreadOnly = $request->get('unread_only', false);
 
         $query = UserNotification::where('user_id', $user->id)
+            ->visibleByRole($user)
             ->orderBy('created_at', 'desc');
 
         if ($unreadOnly) {
@@ -35,6 +36,7 @@ class NotificationController extends Controller
 
         $notifications = $query->limit($limit)->get();
         $unreadCount = UserNotification::where('user_id', $user->id)
+            ->visibleByRole($user)
             ->where('read', false)
             ->count();
 
@@ -105,7 +107,9 @@ class NotificationController extends Controller
      */
     public function unreadCount(Request $request): JsonResponse
     {
-        $count = UserNotification::where('user_id', $request->user()->id)
+        $user = $request->user();
+        $count = UserNotification::where('user_id', $user->id)
+            ->visibleByRole($user)
             ->where('read', false)
             ->count();
 

@@ -18,6 +18,10 @@ return new class extends Migration
             $table->string('front_path')->nullable();
             $table->string('back_path')->nullable();
             $table->json('ocr_data')->nullable();
+            // Champs ajoutés pour les nouvelles fonctionnalités (numéro et infos de délivrance)
+            $table->string('number')->nullable();
+            $table->date('delivery_date')->nullable();
+            $table->string('delivery_place')->nullable();
             $table->timestamps();
         });
     }

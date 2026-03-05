@@ -8,6 +8,14 @@ use App\Models\User;
 class RoomPolicy
 {
     /**
+     * Déterminer si l'utilisateur peut créer une chambre (dans son hôtel)
+     */
+    public function create(User $user): bool
+    {
+        return $user->hotel_id && ($user->hasRole('hotel-admin') || $user->hasRole('super-admin'));
+    }
+
+    /**
      * Déterminer si l'utilisateur peut voir la chambre
      */
     public function view(User $user, Room $room): bool

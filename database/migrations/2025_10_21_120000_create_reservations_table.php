@@ -14,6 +14,11 @@ return new class extends Migration
         Schema::create('reservations', function (Blueprint $table) {
             $table->id();
             $table->foreignId('hotel_id')->constrained('hotels')->cascadeOnDelete();
+
+            // Colonnes liées aux chambres (nécessaires pour le formulaire public)
+            $table->foreignId('room_type_id')->nullable()->constrained('room_types');
+            $table->foreignId('room_id')->nullable()->constrained('rooms');
+
             $table->string('status')->default('pending');
             $table->string('group_code')->nullable();
             $table->json('data');

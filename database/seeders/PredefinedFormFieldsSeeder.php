@@ -30,8 +30,9 @@ class PredefinedFormFieldsSeeder extends Seeder
             foreach ($fields as $field) {
                 FormField::create($field);
             }
-            
-            $this->command->info("✓ {count($fields)} champs créés pour {$hotel->name}");
+
+            $count = count($fields);
+            $this->command->info("✓ {$count} champs créés pour {$hotel->name}");
         }
     }
 

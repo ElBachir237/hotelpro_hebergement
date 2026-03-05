@@ -371,10 +371,11 @@ class PublicFormController extends Controller
                 'trace' => $e->getTraceAsString(),
             ]);
 
-            // Message d'erreur plus spécifique
+            // Message d'erreur plus spécifique (on inclut le message technique pour debug)
             $errorMessage = 'Une erreur est survenue lors de l\'enregistrement.';
-            if (str_contains($e->getMessage(), 'piece_identite') || str_contains($e->getMessage(), 'pièce d\'identité')) {
-                $errorMessage = 'Veuillez fournir une pièce d\'identité (recto) en téléchargeant un fichier ou en prenant une photo.';
+            if (str_contains($e->getMessage(), 'piece_identite') || str_contains($e->getMessage(), "pièce d'identité")) {
+                // Message enrichi pour savoir que ça vient bien du backend pièces d'identité
+                $errorMessage = '[BACKEND PIECE] ' . $e->getMessage();
             } elseif (str_contains($e->getMessage(), 'chambre') || str_contains($e->getMessage(), 'room')) {
                 $errorMessage = $e->getMessage();
             } elseif (str_contains($e->getMessage(), 'date') || str_contains($e->getMessage(), 'Date')) {

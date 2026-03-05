@@ -230,10 +230,14 @@
 										</div>
 										
 										<div class="activity-details">
-											@if($activity->causer)
+											@if($activity->causer || isset($activity->properties['user_name']))
 												<span class="detail-item">
 													<i class="bi bi-person-circle me-1"></i>
-													<strong>{{ $activity->causer->name }}</strong>
+													<strong>{{ $activity->causer->name ?? $activity->properties['user_name'] ?? '—' }}</strong>
+													@php $actorEmail = $activity->properties['user_email'] ?? $activity->causer->email ?? null; @endphp
+													@if($actorEmail)
+														<small class="text-muted ms-1">({{ $actorEmail }})</small>
+													@endif
 												</span>
 											@endif
 											
@@ -855,12 +859,12 @@ function createActivityItem(activity) {
 	let eventBadge = '';
 	if (actionType) {
 		const actionLabels = {
-			'reservation_validated': 'Validation de réservation',
-			'reservation_rejected': 'Rejet de réservation',
+			'reservation_validated': 'Validation d\'enregistrement',
+			'reservation_rejected': 'Rejet d\'enregistrement',
 			'reservation_checkin': 'Check-in',
 			'reservation_checkout': 'Check-out',
 			'reservation_pending': 'Remise en attente',
-			'reservation_updated': 'Modification de réservation',
+			'reservation_updated': 'Modification d\'enregistrement',
 			'room_status_changed': 'Changement statut chambre',
 			'price_modified': 'Modification de prix',
 			'payment_received': 'Paiement reçu',
@@ -888,7 +892,9 @@ function createActivityItem(activity) {
 	// Détails
 	let detailsHtml = '';
 	if (activity.causer) {
-		detailsHtml += `<span class="detail-item"><i class="bi bi-person-circle me-1"></i><strong>${escapeHtml(activity.causer.name)}</strong></span>`;
+		const causerName = activity.causer.name || activity.properties?.user_name || '—';
+		const causerEmail = activity.causer.email || activity.properties?.user_email || null;
+		detailsHtml += `<span class="detail-item"><i class="bi bi-person-circle me-1"></i><strong>${escapeHtml(causerName)}</strong>${causerEmail ? ` <small class="text-muted ms-1">(${escapeHtml(causerEmail)})</small>` : ''}</span>`;
 		if (activity.causer.roles && activity.causer.roles.length > 0) {
 			const rolesHtml = activity.causer.roles.map(role => `<span class="badge bg-info">${escapeHtml(role.charAt(0).toUpperCase() + role.slice(1))}</span>`).join(' ');
 			detailsHtml += `<span class="detail-item"><i class="bi bi-person-badge me-1"></i>${rolesHtml}</span>`;

@@ -70,19 +70,24 @@ class RoomController extends Controller
         
         $validated = $request->validate([
             'room_type_id' => 'required|exists:room_types,id',
-            'room_number' => 'required|string|max:50|unique:rooms,room_number',
+            'room_number' => [
+                'required',
+                'string',
+                'max:50',
+                \Illuminate\Validation\Rule::unique('rooms', 'room_number')->where('hotel_id', $hotel->id),
+            ],
             'floor' => 'nullable|string|max:50',
             'status' => 'required|in:available,occupied,maintenance,reserved',
             'notes' => 'nullable|string|max:1000',
         ]);
-        
+
         // Vérifier que le type de chambre appartient à l'hôtel
         $roomType = RoomType::where('id', $validated['room_type_id'])
             ->where('hotel_id', $hotel->id)
             ->firstOrFail();
-        
+
         $validated['hotel_id'] = $hotel->id;
-        
+
         Room::create($validated);
         
         return redirect()
@@ -220,18 +225,28 @@ class RoomController extends Controller
             ]);
             
             $room->update($validated);
-            
+
+            $hotel = Auth::user()->hotel;
+            $stats = [
+                'total' => $hotel->rooms()->count(),
+                'available' => $hotel->rooms()->where('status', 'available')->count(),
+                'occupied' => $hotel->rooms()->where('status', 'occupied')->count(),
+                'maintenance' => $hotel->rooms()->where('status', 'maintenance')->count(),
+                'reserved' => $hotel->rooms()->where('status', 'reserved')->count(),
+            ];
+
             $statusLabels = [
                 'available' => 'Disponible',
                 'occupied' => 'Occupée',
                 'maintenance' => 'En maintenance',
                 'reserved' => 'Réservée'
             ];
-            
+
             return response()->json([
                 'success' => true,
-                'message' => "✅ Chambre {$room->room_number} marquée comme : {$statusLabels[$validated['status']]}",
-                'status' => $validated['status']
+                'message' => "Chambre {$room->room_number} marquée comme : {$statusLabels[$validated['status']]}",
+                'status' => $validated['status'],
+                'stats' => $stats,
             ], 200, [], JSON_UNESCAPED_UNICODE);
             
         } catch (\Illuminate\Validation\ValidationException $e) {

@@ -19,6 +19,50 @@ class StoreReservationRequest extends FormRequest
     }
 
     /**
+     * Préparer les données pour la validation (normalisation checkboxes, trim, etc.)
+     */
+    protected function prepareForValidation(): void
+    {
+        $data = $this->all();
+
+        // Normaliser les checkboxes de confirmation (HTML envoie "on" quand coché)
+        if (isset($data['confirmation_exactitude']) && in_array($data['confirmation_exactitude'], ['on', 'yes', true], true)) {
+            $data['confirmation_exactitude'] = '1';
+        }
+        if (isset($data['acceptation_conditions']) && in_array($data['acceptation_conditions'], ['on', 'yes', true], true)) {
+            $data['acceptation_conditions'] = '1';
+        }
+
+        // Normaliser les champs personnalisés de type checkbox (vide ou absent = 0)
+        $hotel = $this->route('hotel');
+        if ($hotel) {
+            $formConfig = new FormConfigService($hotel);
+            foreach ($formConfig->getCustomFields() as $field) {
+                if ($field->type !== 'checkbox') {
+                    continue;
+                }
+                $key = $field->key;
+                $val = $data[$key] ?? null;
+                if ($val === '' || $val === null || $val === 'off') {
+                    $data[$key] = '0';
+                } elseif (in_array($val, ['on', 'yes', true, '1'], true)) {
+                    $data[$key] = '1';
+                }
+            }
+        }
+
+        // Trim des champs texte pour éviter erreurs max/string
+        $trimKeys = ['nom', 'prenom', 'nationalite', 'lieu_naissance', 'adresse', 'telephone', 'email', 'profession', 'venant_de', 'preferences', 'numero_piece_identite', 'nom_groupe', 'code_groupe'];
+        foreach ($trimKeys as $key) {
+            if (isset($data[$key]) && is_string($data[$key])) {
+                $data[$key] = trim($data[$key]);
+            }
+        }
+
+        $this->merge($data);
+    }
+
+    /**
      * Valider les doublons après la validation standard
      */
     public function withValidator(Validator $validator): void
@@ -105,7 +149,7 @@ class StoreReservationRequest extends FormRequest
             'nombre_nuits' => 'nullable|integer|min:1',
             'nombre_adultes' => $makeRule('nombre_adultes', 'required|integer|min:1|max:20'),
             'nombre_enfants' => $makeRule('nombre_enfants', 'nullable|integer|min:0|max:20'),
-            'type_chambre' => $makeRule('type_chambre', 'nullable|in:' . implode(',', $validRoomTypes)),
+            'type_chambre' => $makeRule('type_chambre', 'nullable|string|max:255'),
             'room_type_id' => 'nullable|exists:room_types,id',
             'room_id' => $makeRule('room_id', 'nullable|exists:rooms,id'),
             'check_in_date' => 'nullable|date',
@@ -119,17 +163,18 @@ class StoreReservationRequest extends FormRequest
             // Signature
             'signature' => $makeRule('signature', 'nullable|string'),
             
-            // Documents d'identité
-            'piece_identite_recto' => $formConfig && $formConfig->isRequired('piece_identite_recto') 
-                ? 'required_without:photo_recto|nullable|file|mimes:jpeg,jpg,png,pdf|max:5120'
-                : 'nullable|file|mimes:jpeg,jpg,png,pdf|max:5120',
-            'piece_identite_verso' => $formConfig && $formConfig->isRequired('piece_identite_verso')
-                ? 'required_without:photo_verso|nullable|file|mimes:jpeg,jpg,png,pdf|max:5120'
-                : 'nullable|file|mimes:jpeg,jpg,png,pdf|max:5120',
-            'photo_recto' => $formConfig && $formConfig->isRequired('piece_identite_recto')
+            // Documents d'identité (jpeg, jpg, png, webp, pdf - max 5 Mo)
+            // Exigés uniquement si le champ est visible ET requis (comme les autres champs via la config)
+            'piece_identite_recto' => ($formConfig && $formConfig->isVisible('piece_identite_recto') && $formConfig->isRequired('piece_identite_recto'))
+                ? 'required_without:photo_recto|nullable|file|mimes:jpeg,jpg,png,webp,pdf|max:5120'
+                : 'nullable|file|mimes:jpeg,jpg,png,webp,pdf|max:5120',
+            'piece_identite_verso' => ($formConfig && $formConfig->isVisible('piece_identite_verso') && $formConfig->isRequired('piece_identite_verso'))
+                ? 'required_without:photo_verso|nullable|file|mimes:jpeg,jpg,png,webp,pdf|max:5120'
+                : 'nullable|file|mimes:jpeg,jpg,png,webp,pdf|max:5120',
+            'photo_recto' => ($formConfig && $formConfig->isVisible('piece_identite_recto') && $formConfig->isRequired('piece_identite_recto'))
                 ? 'required_without:piece_identite_recto|nullable|string'
                 : 'nullable|string',
-            'photo_verso' => $formConfig && $formConfig->isRequired('piece_identite_verso')
+            'photo_verso' => ($formConfig && $formConfig->isVisible('piece_identite_verso') && $formConfig->isRequired('piece_identite_verso'))
                 ? 'required_without:piece_identite_verso|nullable|string'
                 : 'nullable|string',
             
@@ -191,8 +236,21 @@ class StoreReservationRequest extends FormRequest
                         break;
                     case 'select':
                     case 'radio':
-                        if ($field->options && count($field->options) > 0) {
-                            $baseRule[] = 'in:' . implode(',', $field->options);
+                        // Vérifier si options est un tableau, sinon le décoder depuis JSON
+                        $options = [];
+                        if (is_array($field->options)) {
+                            $options = $field->options;
+                        } elseif (is_string($field->options) && !empty($field->options)) {
+                            $decoded = json_decode($field->options, true);
+                            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                                $options = $decoded;
+                            }
+                        }
+                        
+                        if (!empty($options) && is_array($options)) {
+                            $baseRule[] = 'in:' . implode(',', array_map(function($opt) {
+                                return str_replace(',', '\\,', $opt); // Échapper les virgules dans les options
+                            }, $options));
                         } else {
                             $baseRule[] = 'string';
                         }
@@ -240,8 +298,16 @@ class StoreReservationRequest extends FormRequest
             'signature.string' => 'La signature doit être une chaîne de caractères valide.',
             'nom_groupe.required' => 'Le nom du groupe est obligatoire pour une réservation de groupe.',
             'code_groupe.required' => 'Le code du groupe est obligatoire pour une réservation de groupe.',
-            'piece_identite_recto.required_without' => 'Vous devez fournir une pièce d\'identité (recto) en téléchargeant un fichier ou en prenant une photo.',
-            'photo_recto.required_without' => 'Vous devez fournir une pièce d\'identité (recto) en téléchargeant un fichier ou en prenant une photo.',
+            // Messages spécifiques pour le debug des pièces d'identité
+            'piece_identite_recto.required_without' => '[VALIDATION LARAVEL] Recto manquant: fournissez un fichier "piece_identite_recto" ou une photo "photo_recto".',
+            'photo_recto.required_without' => '[VALIDATION LARAVEL] Recto manquant (photo): fournissez un fichier "piece_identite_recto" ou une photo "photo_recto".',
+            'piece_identite_verso.required_without' => '[VALIDATION LARAVEL] Verso manquant: fournissez un fichier "piece_identite_verso" ou une photo "photo_verso".',
+            'photo_verso.required_without' => '[VALIDATION LARAVEL] Verso manquant (photo): fournissez un fichier "piece_identite_verso" ou une photo "photo_verso".',
+            // Messages génériques pour les règles Laravel (affichage en français)
+            'in' => 'La valeur sélectionnée n\'est pas valide.',
+            'boolean' => 'Ce champ doit être oui ou non.',
+            'max.string' => 'Ce champ ne doit pas dépasser :max caractères.',
+            'string' => 'Ce champ doit être du texte.',
         ];
     }
 

@@ -1,44 +1,45 @@
 <x-app-layout>
+	<x-slot name="bodyAttributes"> data-no-full-reload</x-slot>
 	<x-slot name="header">Super Admin - Tableau de bord</x-slot>
 	
 	<div class="row">
-		<div class="col-md-3 mb-4">
-			<div class="card border-0 shadow-sm">
+		<div class="col-md-3 mb-3">
+			<div class="card border-0 shadow-sm stat-card">
 				<div class="card-body text-center">
-				<i class="bi bi-building text-primary" style="font-size: 2rem;"></i>
-				<h5 class="card-title mt-2">Hôtels</h5>
-				<h3 class="text-primary">{{ $stats['total_hotels'] }}</h3>
-				<a href="{{ route('super.hotels.index') }}" class="btn btn-sm btn-outline-primary mt-2">Gérer</a>
+					<i class="bi bi-building text-primary stat-card-icon"></i>
+					<h5 class="card-title mt-1">Hôtels</h5>
+					<h3 class="text-primary" id="super-stat-total-hotels">{{ $stats['total_hotels'] }}</h3>
+					<a href="{{ route('super.hotels.index') }}" class="btn btn-sm btn-outline-primary mt-1">Gérer</a>
 				</div>
 			</div>
 		</div>
-		<div class="col-md-3 mb-4">
-			<div class="card border-0 shadow-sm">
+		<div class="col-md-3 mb-3">
+			<div class="card border-0 shadow-sm stat-card">
 				<div class="card-body text-center">
-				<i class="bi bi-people text-success" style="font-size: 2rem;"></i>
-				<h5 class="card-title mt-2">Utilisateurs</h5>
-				<h3 class="text-success">{{ $stats['total_users'] }}</h3>
-				<a href="{{ route('super.users.index') }}" class="btn btn-sm btn-outline-success mt-2">Gérer</a>
+					<i class="bi bi-people text-success stat-card-icon"></i>
+					<h5 class="card-title mt-1">Utilisateurs</h5>
+					<h3 class="text-success" id="super-stat-total-users">{{ $stats['total_users'] }}</h3>
+					<a href="{{ route('super.users.index') }}" class="btn btn-sm btn-outline-success mt-1">Gérer</a>
 				</div>
 			</div>
 		</div>
-		<div class="col-md-3 mb-4">
-			<div class="card border-0 shadow-sm">
+		<div class="col-md-3 mb-3">
+			<div class="card border-0 shadow-sm stat-card">
 				<div class="card-body text-center">
-				<i class="bi bi-calendar-check text-warning" style="font-size: 2rem;"></i>
-				<h5 class="card-title mt-2">Réservations</h5>
-				<h3 class="text-warning">{{ $stats['total_reservations'] }}</h3>
-				<a href="{{ route('super.activity') }}" class="btn btn-sm btn-outline-warning mt-2">Activité</a>
+					<i class="bi bi-calendar-check text-warning stat-card-icon"></i>
+					<h5 class="card-title mt-1">Enregistrements</h5>
+					<h3 class="text-warning" id="super-stat-total-reservations">{{ $stats['total_reservations'] }}</h3>
+					<a href="{{ route('super.activity') }}" class="btn btn-sm btn-outline-warning mt-1">Activité</a>
 				</div>
 			</div>
 		</div>
-		<div class="col-md-3 mb-4">
-			<div class="card border-0 shadow-sm">
+		<div class="col-md-3 mb-3">
+			<div class="card border-0 shadow-sm stat-card">
 				<div class="card-body text-center">
-				<i class="bi bi-graph-up text-info" style="font-size: 2rem;"></i>
-				<h5 class="card-title mt-2">Aujourd'hui</h5>
-				<h3 class="text-info">{{ $stats['reservations_today'] }}</h3>
-				<a href="{{ route('super.reports.index') }}" class="btn btn-sm btn-outline-info mt-2">Rapports</a>
+					<i class="bi bi-graph-up text-info stat-card-icon"></i>
+					<h5 class="card-title mt-1">Aujourd'hui</h5>
+					<h3 class="text-info" id="super-stat-reservations-today">{{ $stats['reservations_today'] }}</h3>
+					<a href="{{ route('super.reports.index') }}" class="btn btn-sm btn-outline-info mt-1">Rapports</a>
 				</div>
 			</div>
 		</div>
@@ -47,117 +48,14 @@
 	<div class="row">
 		<div class="col-md-8">
 			<div class="card border-0 shadow-sm">
-				<div class="card-header bg-transparent d-flex justify-content-between align-items-center">
-					<h5 class="mb-0">
+				<div class="card-header bg-transparent py-2 d-flex justify-content-between align-items-center">
+					<h5 class="mb-0 card-title">
 						<i class="bi bi-activity me-2"></i>Activité récente (24h)
 					</h5>
-					<span class="badge bg-primary">{{ $recentActivities->count() }}</span>
+					<span class="badge bg-primary" id="super-activities-count-badge">{{ $recentActivities->count() }}</span>
 				</div>
-				<div class="card-body">
-					@if($recentActivities->count() > 0)
-						<div class="list-group list-group-flush">
-							@foreach($recentActivities as $activity)
-								<div class="list-group-item border-0 px-0 py-3">
-									<div class="d-flex align-items-start">
-										<!-- Icône selon le type d'activité -->
-										<div class="activity-icon me-3">
-											@php
-												$iconClass = 'bi-info-circle';
-												$iconColor = 'text-secondary';
-												
-												if(str_contains(strtolower($activity->description), 'créé') || str_contains(strtolower($activity->description), 'ajout')) {
-													$iconClass = 'bi-plus-circle-fill';
-													$iconColor = 'text-success';
-												} elseif(str_contains(strtolower($activity->description), 'supprimé') || str_contains(strtolower($activity->description), 'retiré')) {
-													$iconClass = 'bi-trash-fill';
-													$iconColor = 'text-danger';
-												} elseif(str_contains(strtolower($activity->description), 'modifié') || str_contains(strtolower($activity->description), 'mis à jour')) {
-													$iconClass = 'bi-pencil-fill';
-													$iconColor = 'text-warning';
-												} elseif(str_contains(strtolower($activity->description), 'réservation')) {
-													$iconClass = 'bi-calendar-check-fill';
-													$iconColor = 'text-info';
-												} elseif(str_contains(strtolower($activity->description), 'hôtel')) {
-													$iconClass = 'bi-building';
-													$iconColor = 'text-primary';
-												} elseif(str_contains(strtolower($activity->description), 'utilisateur') || str_contains(strtolower($activity->description), 'user')) {
-													$iconClass = 'bi-person-fill';
-													$iconColor = 'text-info';
-												}
-											@endphp
-											<i class="bi {{ $iconClass }} {{ $iconColor }} fs-4"></i>
-										</div>
-										
-										<!-- Contenu de l'activité -->
-										<div class="flex-grow-1">
-											<div class="d-flex justify-content-between align-items-start mb-1">
-												<h6 class="mb-0">{{ $activity->description }}</h6>
-												<small class="text-muted ms-3 text-nowrap">
-													{{ $activity->created_at->diffForHumans() }}
-												</small>
-											</div>
-											
-											<!-- Détails additionnels -->
-											<div class="text-muted small">
-												@if($activity->subject)
-													<span class="me-3">
-														<i class="bi bi-box me-1"></i>
-														<strong>{{ class_basename($activity->subject_type) }}:</strong>
-														@if(method_exists($activity->subject, 'name'))
-															{{ $activity->subject->name }}
-														@elseif(method_exists($activity->subject, 'room_number'))
-															{{ $activity->subject->room_number }}
-														@else
-															#{{ $activity->subject_id }}
-														@endif
-													</span>
-												@endif
-												
-												@if($activity->causer)
-													<span class="me-3">
-														<i class="bi bi-person me-1"></i>
-														<strong>Par:</strong> {{ $activity->causer->name }}
-													</span>
-												@endif
-												
-												@if($activity->properties && isset($activity->properties['hotel_name']))
-													<span>
-														<i class="bi bi-building me-1"></i>
-														<strong>Hôtel:</strong> {{ $activity->properties['hotel_name'] }}
-													</span>
-												@endif
-											</div>
-											
-											<!-- Propriétés supplémentaires si disponibles -->
-											@if($activity->properties && count($activity->properties) > 1)
-												<div class="mt-2">
-													@foreach($activity->properties as $key => $value)
-														@if($key !== 'hotel_name' && !is_array($value))
-															<span class="badge bg-light text-dark me-1">
-																{{ ucfirst($key) }}: {{ $value }}
-															</span>
-														@endif
-													@endforeach
-												</div>
-											@endif
-										</div>
-									</div>
-								</div>
-							@endforeach
-						</div>
-						
-						<!-- Lien vers toutes les activités -->
-						<div class="text-center mt-3">
-							<a href="{{ route('super.activity') }}" class="btn btn-outline-primary btn-sm">
-								<i class="bi bi-list-ul me-1"></i>Voir toutes les activités
-							</a>
-						</div>
-					@else
-						<div class="text-center py-4">
-							<i class="bi bi-inbox fs-1 text-muted"></i>
-							<p class="text-muted mt-2 mb-0">Aucune activité récente dans les dernières 24 heures</p>
-						</div>
-					@endif
+				<div class="card-body py-2" id="super-activities-container">
+					@include('super.partials.recent-activities', ['recentActivities' => $recentActivities])
 				</div>
 			</div>
 		</div>
@@ -188,6 +86,35 @@
 			</div>
 		</div>
 	</div>
+
+	<script>
+	(function() {
+		document.addEventListener('DOMContentLoaded', function() {
+			var refreshUrl = "{{ route('super.dashboard.refresh') }}";
+			var container = document.getElementById('super-activities-container');
+			var badge = document.getElementById('super-activities-count-badge');
+			function poll() {
+				if (!refreshUrl || !container) return;
+				fetch(refreshUrl, { method: 'GET', headers: { 'Accept': 'application/json' } })
+					.then(function(r) { return r.json(); })
+					.then(function(data) {
+						if (!data.success) return;
+						var s = data.stats;
+						if (s) {
+							var el = document.getElementById('super-stat-total-hotels'); if (el) el.textContent = s.total_hotels;
+							el = document.getElementById('super-stat-total-users'); if (el) el.textContent = s.total_users;
+							el = document.getElementById('super-stat-total-reservations'); if (el) el.textContent = s.total_reservations;
+							el = document.getElementById('super-stat-reservations-today'); if (el) el.textContent = s.reservations_today;
+						}
+						if (container && data.recent_activities_html !== undefined) container.innerHTML = data.recent_activities_html;
+						if (badge && data.recent_activities_count !== undefined) badge.textContent = data.recent_activities_count;
+					})
+					.catch(function(err) { console.error('Super dashboard refresh:', err); });
+			}
+			setInterval(poll, 30000);
+		});
+	})();
+	</script>
 </x-app-layout>
 
 <style>

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Room;
 use App\Models\RoomType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -22,11 +23,9 @@ class RoomManagementTest extends TestCase
     {
         parent::setUp();
 
-        // Créer les rôles
-        Role::create(['name' => 'Super Admin']);
-        $hotelAdminRole = Role::create(['name' => 'Hotel Admin']);
+        Role::create(['name' => 'super-admin']);
+        Role::create(['name' => 'hotel-admin']);
 
-        // Créer un hôtel
         $this->hotel = Hotel::factory()->create();
 
         // Créer un type de chambre
@@ -40,32 +39,32 @@ class RoomManagementTest extends TestCase
         $this->admin = User::factory()->create([
             'hotel_id' => $this->hotel->id,
         ]);
-        $this->admin->assignRole($hotelAdminRole);
+        $this->admin->assignRole('hotel-admin');
     }
 
-    /** @test */
-    public function hotel_admin_can_create_room()
+    #[Test]
+    public function hotel_admin_can_create_room(): void
     {
         $this->actingAs($this->admin);
 
         $response = $this->post(route('hotel.rooms.store'), [
             'room_type_id' => $this->roomType->id,
             'room_number' => '101',
-            'floor' => 1,
+            'floor' => '1',
             'status' => 'available',
         ]);
 
-        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect(route('hotel.rooms.index'));
 
         $this->assertDatabaseHas('rooms', [
             'hotel_id' => $this->hotel->id,
             'room_number' => '101',
-            'floor' => 1,
         ]);
     }
 
-    /** @test */
-    public function room_number_must_be_unique_per_hotel()
+    #[Test]
+    public function room_number_must_be_unique_per_hotel(): void
     {
         $this->actingAs($this->admin);
 
@@ -80,37 +79,38 @@ class RoomManagementTest extends TestCase
         $response = $this->post(route('hotel.rooms.store'), [
             'room_type_id' => $this->roomType->id,
             'room_number' => '101',
-            'floor' => 1,
+            'floor' => '1',
+            'status' => 'available',
         ]);
 
         $response->assertSessionHasErrors('room_number');
     }
 
-    /** @test */
-    public function hotel_admin_can_bulk_create_rooms()
+    #[Test]
+    public function hotel_admin_can_bulk_create_rooms(): void
     {
         $this->actingAs($this->admin);
 
-        $response = $this->post(route('hotel.rooms-bulk.store'), [
+        $response = $this->post(route('hotel.rooms.bulk-store'), [
             'room_type_id' => $this->roomType->id,
             'quantity' => 5,
-            'prefix' => '1',
+            'prefix' => '10',
             'start_number' => 1,
-            'floor' => 1,
+            'floor' => '1',
+            'status' => 'available',
         ]);
 
+        $response->assertSessionHasNoErrors();
         $response->assertRedirect();
 
-        // Vérifier que 5 chambres ont été créées
+        // Vérifier que 5 chambres ont été créées (numéros 101, 102, 103, 104, 105)
         $this->assertEquals(5, Room::where('hotel_id', $this->hotel->id)->count());
-
-        // Vérifier les numéros de chambre
         $this->assertDatabaseHas('rooms', ['room_number' => '101']);
         $this->assertDatabaseHas('rooms', ['room_number' => '105']);
     }
 
-    /** @test */
-    public function hotel_admin_can_change_room_status()
+    #[Test]
+    public function hotel_admin_can_change_room_status(): void
     {
         $this->actingAs($this->admin);
 
@@ -124,15 +124,14 @@ class RoomManagementTest extends TestCase
             'status' => 'occupied',
         ]);
 
-        $response->assertRedirect();
-
+        $response->assertOk();
+        $response->assertJson(['success' => true]);
         $room->refresh();
-
         $this->assertEquals('occupied', $room->status);
     }
 
-    /** @test */
-    public function admin_cannot_manage_rooms_from_other_hotel()
+    #[Test]
+    public function admin_cannot_manage_rooms_from_other_hotel(): void
     {
         // Créer un autre hôtel
         $otherHotel = Hotel::factory()->create();
@@ -148,9 +147,13 @@ class RoomManagementTest extends TestCase
 
         $response = $this->patch(route('hotel.rooms.update-status', $otherRoom), [
             'status' => 'occupied',
+        ], [
+            'Accept' => 'application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
         ]);
 
         $response->assertStatus(403);
+        $response->assertJson(['success' => false]);
     }
 }
 

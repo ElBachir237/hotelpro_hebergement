@@ -20,7 +20,11 @@ class NotificationController extends Controller
         'reservation_validated',
         'reservation_validated_no_room',
         'check_in_no_room',
+        'area_created',
+        'area_state_updated',
+        'area_deleted',
     ];
+
 
     /**
      * Afficher la page dédiée aux notifications
@@ -106,15 +110,17 @@ class NotificationController extends Controller
                 ->pluck('id');
             
             $query = UserNotification::where(function($q) use ($user, $receptionistIds, $userFilter) {
-                // Ses propres notifications (tous types)
-                $q->where('user_id', $user->id);
-                
+                // Ses propres notifications (filtrées par rôle : ne pas afficher celles qui ne le concernent pas)
+                $q->where(function($subQ) use ($user) {
+                    $subQ->where('user_id', $user->id);
+                    $this->applyRoleTypeFilter($subQ, $user);
+                });
                 // Notifications professionnelles des réceptionnistes
                 if ($receptionistIds->isNotEmpty()) {
                     $q->orWhere(function($subQ) use ($receptionistIds) {
                         $subQ->whereIn('user_id', $receptionistIds)
                             ->whereIn('type', self::PROFESSIONAL_NOTIFICATION_TYPES);
-            });
+                    });
                 }
             });
             
@@ -130,9 +136,19 @@ class NotificationController extends Controller
             
             return $query;
         } else {
-            // Réceptionniste : voit seulement ses propres notifications
-            return UserNotification::where('user_id', $user->id);
+            // Utilisateur (receptionist, housekeeping, laundry, etc.) : ses propres notifications
+            // filtrées par type selon son rôle (ne pas afficher celles qui ne le concernent pas)
+            $query = UserNotification::where('user_id', $user->id);
+            return $query->visibleByRole($user);
         }
+    }
+
+    /**
+     * Appliquer le filtre "visible par rôle" sur une requête (pour les types réservés à certains rôles).
+     */
+    protected function applyRoleTypeFilter($query, User $user)
+    {
+        return $query->visibleByRole($user);
     }
     
     /**

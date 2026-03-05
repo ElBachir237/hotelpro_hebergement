@@ -1,9 +1,10 @@
 <x-app-layout>
+    <x-slot name="bodyAttributes"> data-no-full-reload</x-slot>
     <x-slot name="header">Tableau des Chambres</x-slot>
 
     <div class="mb-4">
         <h4 class="mb-0"><i class="bi bi-grid-3x3-gap icon-lg me-2"></i>État des Chambres en Temps Réel</h4>
-        <p class="text-muted">Cliquez sur une chambre pour changer rapidement son statut</p>
+        <p class="text-muted">Cliquez sur une chambre pour consulter le détail et l'historique de ses états.</p>
     </div>
 
     <!-- Statistiques en temps réel -->
@@ -36,6 +37,13 @@
                 <div class="stat-label">Réservées</div>
             </div>
         </div>
+        <!-- <div class="col-md-2">
+            <div class="stat-card">
+                <i class="bi bi-brush stat-icon icon-info"></i>
+                <div class="stat-value" id="stat-cleaning">{{ $stats['cleaning'] ?? 0 }}</div>
+                <div class="stat-label">En nettoyage</div>
+            </div>
+        </div>
         <div class="col-md-2">
             <div class="stat-card">
                 <i class="bi bi-tools stat-icon icon-secondary"></i>
@@ -43,6 +51,13 @@
                 <div class="stat-label">Maintenance</div>
             </div>
         </div>
+        <div class="col-md-2">
+            <div class="stat-card">
+                <i class="bi bi-exclamation-triangle stat-icon text-warning"></i>
+                <div class="stat-value" id="stat-issue">{{ $stats['issue'] ?? 0 }}</div>
+                <div class="stat-label">Pannes signalées</div>
+            </div>
+        </div> -->
     </div>
 
     <!-- Filtres Rapides -->
@@ -84,7 +99,9 @@
                         <option value="available" {{ request('status') == 'available' ? 'selected' : '' }}>Disponible</option>
                         <option value="occupied" {{ request('status') == 'occupied' ? 'selected' : '' }}>Occupée</option>
                         <option value="reserved" {{ request('status') == 'reserved' ? 'selected' : '' }}>Réservée</option>
+                        <option value="cleaning" {{ request('status') == 'cleaning' ? 'selected' : '' }}>En nettoyage</option>
                         <option value="maintenance" {{ request('status') == 'maintenance' ? 'selected' : '' }}>Maintenance</option>
+                        <option value="issue" {{ request('status') == 'issue' ? 'selected' : '' }}>En attente de maintenance (problème signalé)</option>
                     </select>
                 </div>
                 <div class="col-md-2">
@@ -100,50 +117,10 @@
     <div class="modern-card">
         <div class="card-header">
             <i class="bi bi-grid-3x3-gap"></i> Vue en Grille
-            <span class="badge bg-primary ms-2">{{ $rooms->count() }} chambres</span>
+            <span class="badge bg-primary ms-2" id="rooms-count-badge">{{ $rooms->count() }} chambres</span>
         </div>
-        <div class="card-body">
-            @if($rooms->count() > 0)
-                <div class="row g-3">
-                    @foreach($rooms as $room)
-                        <div class="col-md-2 col-sm-3 col-6">
-                            <div class="room-card 
-                                @if($room->status == 'available') room-available
-                                @elseif($room->status == 'occupied') room-occupied
-                                @elseif($room->status == 'reserved') room-reserved
-                                @else room-maintenance
-                                @endif"
-                                onclick="openStatusMenu({{ $room->id }}, '{{ $room->room_number }}', '{{ $room->status }}')"
-                                data-room-id="{{ $room->id }}"
-                                data-status="{{ $room->status }}">
-                                <div class="room-number">{{ $room->room_number }}</div>
-                                <div class="room-type">{{ $room->roomType->name }}</div>
-                                @if($room->floor)
-                                    <div class="room-floor">
-                                        <i class="bi bi-layers icon-xs"></i> {{ $room->floor }}
-                                    </div>
-                                @endif
-                                <div class="room-status-badge">
-                                    @if($room->status == 'available')
-                                        <i class="bi bi-check-circle"></i> Libre
-                                    @elseif($room->status == 'occupied')
-                                        <i class="bi bi-person-fill"></i> Occupée
-                                    @elseif($room->status == 'reserved')
-                                        <i class="bi bi-calendar-check"></i> Réservée
-                                    @else
-                                        <i class="bi bi-tools"></i> Maintenance
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <div class="text-center py-5">
-                    <i class="bi bi-inbox icon-xxl text-muted"></i>
-                    <p class="text-muted mt-3">Aucune chambre à afficher avec les filtres actuels</p>
-                </div>
-            @endif
+        <div class="card-body" id="rooms-grid-container">
+            @include('reception.rooms.partials.grid', ['rooms' => $rooms])
         </div>
     </div>
 
@@ -160,49 +137,41 @@
                 <span class="legend-color bg-warning"></span> Réservée
             </div>
             <div class="legend-item">
+                <span class="legend-color bg-info"></span> En nettoyage
+            </div>
+            <div class="legend-item">
+                <span class="legend-color bg-warning"></span> En attente de maintenance
+            </div>
+            <div class="legend-item">
                 <span class="legend-color bg-secondary"></span> Maintenance
             </div>
         </div>
     </div>
-</x-app-layout>
 
-<!-- Modal de Changement de Statut -->
-<div class="modal fade" id="statusModal" tabindex="-1">
+    <!-- Modal de détails / historique de la chambre -->
+    <div class="modal fade" id="roomDetailsModal" tabindex="-1" aria-labelledby="roomDetailsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">
                     <i class="bi bi-toggles icon-lg me-2"></i>
-                    Chambre <span id="modalRoomNumber"></span>
+                    Chambre <span id="modalRoomNumber"></span> — Détails des états
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <p class="text-muted mb-3">Sélectionnez le nouveau statut :</p>
-                <div class="d-grid gap-2">
-                    <button class="btn btn-success btn-lg" onclick="changeRoomStatus('available')">
-                        <i class="bi bi-check-circle icon-md me-2"></i>
-                        <strong>Disponible</strong> - Chambre libre
-                    </button>
-                    <button class="btn btn-danger btn-lg" onclick="changeRoomStatus('occupied')">
-                        <i class="bi bi-person-fill icon-md me-2"></i>
-                        <strong>Occupée</strong> - Client présent
-                    </button>
-                    <button class="btn btn-warning btn-lg" onclick="changeRoomStatus('reserved')">
-                        <i class="bi bi-calendar-check icon-md me-2"></i>
-                        <strong>Réservée</strong> - En attente d'arrivée
-                    </button>
-                    <button class="btn btn-secondary btn-lg" onclick="changeRoomStatus('maintenance')">
-                        <i class="bi bi-tools icon-md me-2"></i>
-                        <strong>Maintenance</strong> - Hors service
-                    </button>
+                <p class="text-muted mb-3">
+                    Historique des changements d'état (occupation, nettoyage, technique) pour cette chambre.
+                </p>
+                <div id="roomHistoryContent">
+                    <p class="text-muted mb-0">Chargement de l'historique...</p>
                 </div>
             </div>
         </div>
     </div>
-</div>
+    </div>
 
-<style>
+    <style>
 .room-card {
     background: var(--card-bg, #ffffff);
     border-radius: 12px;
@@ -234,6 +203,16 @@
 }
 
 .room-reserved {
+    border-color: #ffc107;
+    background: linear-gradient(135deg, var(--card-bg, #ffffff) 0%, #fff3cd 100%);
+}
+
+.room-cleaning {
+    border-color: #0dcaf0;
+    background: linear-gradient(135deg, var(--card-bg, #ffffff) 0%, #cff4fc 100%);
+}
+
+.room-issue {
     border-color: #ffc107;
     background: linear-gradient(135deg, var(--card-bg, #ffffff) 0%, #fff3cd 100%);
 }
@@ -296,90 +275,162 @@
 </style>
 
 <script>
-let currentRoomId = null;
-let currentRoomStatus = null;
-let statusModal = null;
-
 document.addEventListener('DOMContentLoaded', function() {
-    statusModal = new bootstrap.Modal(document.getElementById('statusModal'));
-});
+    var modalEl = document.getElementById('roomDetailsModal');
+    if (!modalEl) return;
+    var roomDetailsModal = new bootstrap.Modal(modalEl);
+    var historyContainer = document.getElementById('roomHistoryContent');
+    var modalRoomNumberEl = document.getElementById('modalRoomNumber');
 
-function openStatusMenu(roomId, roomNumber, currentStatus) {
-    currentRoomId = roomId;
-    currentRoomStatus = currentStatus;
-    document.getElementById('modalRoomNumber').textContent = roomNumber;
-    statusModal.show();
-}
+    var roomsGridContainer = document.getElementById('rooms-grid-container');
+    var roomsCountBadge = document.getElementById('rooms-count-badge');
+    var refreshUrl = "{{ route('reception.rooms.refresh', request()->query()) }}";
 
-function changeRoomStatus(newStatus) {
-    if (newStatus === currentRoomStatus) {
-        statusModal.hide();
-        return;
+    function attachRoomCardHandlers() {
+        document.querySelectorAll('.room-card[data-room-id]').forEach(function(card) {
+            card.addEventListener('click', function() {
+                var roomId = this.getAttribute('data-room-id');
+                var roomNumber = this.getAttribute('data-room-number') || roomId;
+                if (!roomId) return;
+                openRoomDetails(roomId, roomNumber, roomDetailsModal, historyContainer, modalRoomNumberEl);
+            });
+            card.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.click();
+                }
+            });
+        });
     }
-    
-    const roomCard = document.querySelector(`[data-room-id="${currentRoomId}"]`);
-    roomCard.classList.add('changing');
-    
-    fetch(`/reception/rooms/${currentRoomId}/status`, {
-        method: 'PATCH',
+
+    function pollRooms() {
+        if (!refreshUrl) return;
+        fetch(refreshUrl, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json'
+            }
+        })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                if (!data.success) {
+                    return;
+                }
+
+                if (data.stats) {
+                    if (typeof data.stats.total !== 'undefined') {
+                        var el = document.getElementById('stat-total');
+                        if (el) el.textContent = data.stats.total;
+                    }
+                    if (typeof data.stats.available !== 'undefined') {
+                        var el2 = document.getElementById('stat-available');
+                        if (el2) el2.textContent = data.stats.available;
+                    }
+                    if (typeof data.stats.occupied !== 'undefined') {
+                        var el3 = document.getElementById('stat-occupied');
+                        if (el3) el3.textContent = data.stats.occupied;
+                    }
+                    if (typeof data.stats.reserved !== 'undefined') {
+                        var el4 = document.getElementById('stat-reserved');
+                        if (el4) el4.textContent = data.stats.reserved;
+                    }
+                    if (typeof data.stats.maintenance !== 'undefined') {
+                        var el5 = document.getElementById('stat-maintenance');
+                        if (el5) el5.textContent = data.stats.maintenance;
+                    }
+                    if (typeof data.stats.issue !== 'undefined') {
+                        var el6 = document.getElementById('stat-issue');
+                        if (el6) el6.textContent = data.stats.issue;
+                    }
+                }
+
+                if (roomsGridContainer && typeof data.rooms_html === 'string') {
+                    roomsGridContainer.innerHTML = data.rooms_html;
+                    attachRoomCardHandlers();
+                }
+
+                if (roomsCountBadge && typeof data.rooms_count !== 'undefined') {
+                    roomsCountBadge.textContent = data.rooms_count + ' chambres';
+                }
+            })
+            .catch(function(err) {
+                console.error('Erreur lors du rafraîchissement des chambres:', err);
+            });
+    }
+
+    attachRoomCardHandlers();
+    // Polling toutes les 30 secondes sans recharger la page
+    setInterval(pollRooms, 30000);
+
+    window.openRoomDetails = function(roomId, roomNumber, modalInstance, historyEl, numberEl) {
+        if (!historyEl || !numberEl) return;
+        numberEl.textContent = roomNumber;
+        historyEl.innerHTML = '<p class="text-muted mb-0">Chargement de l\'historique...</p>';
+        modalInstance.show();
+
+        fetch('/reception/rooms/' + roomId + '/history', {
+        method: 'GET',
         headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
             'Accept': 'application/json'
-        },
-        body: JSON.stringify({ status: newStatus })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            statusModal.hide();
-            
-            // Afficher notification de succès
-            showToast(data.message, 'success');
-            
-            // Recharger la page pour actualiser les stats et l'affichage
-            setTimeout(() => {
-                location.reload();
-            }, 1000);
         }
     })
-    .catch(error => {
-        roomCard.classList.remove('changing');
-        showToast('Erreur lors du changement de statut', 'danger');
-        console.error('Error:', error);
-    });
-}
+        .then(response => response.json())
+        .then(data => {
+            if (!data.success) {
+                historyEl.innerHTML = '<p class="text-danger mb-0">' + (data.message || 'Impossible de charger l\'historique.') + '</p>';
+                return;
+            }
 
-function showToast(message, type = 'success') {
-    const toast = document.createElement('div');
-    toast.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3`;
-    toast.style.zIndex = '9999';
-    toast.style.minWidth = '300px';
-    toast.innerHTML = `
-        <i class="bi bi-${type === 'success' ? 'check-circle' : 'exclamation-circle'} me-2"></i>
-        ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
-    document.body.appendChild(toast);
-    
-    setTimeout(() => {
-        toast.remove();
-    }, 3000);
-}
+            const history = data.history || [];
+            if (history.length === 0) {
+                historyEl.innerHTML = '<p class="text-muted mb-0">Aucun changement d\'état enregistré pour cette chambre.</p>';
+                return;
+            }
 
-// Raccourcis clavier
-document.addEventListener('keydown', function(e) {
-    if (!statusModal._isShown) return;
-    
-    if (e.key === 'd' || e.key === 'D') {
-        changeRoomStatus('available');
-    } else if (e.key === 'o' || e.key === 'O') {
-        changeRoomStatus('occupied');
-    } else if (e.key === 'r' || e.key === 'R') {
-        changeRoomStatus('reserved');
-    } else if (e.key === 'm' || e.key === 'M') {
-        changeRoomStatus('maintenance');
-    }
+            var html = '<div class="list-group list-group-flush">';
+            history.forEach(function(item) {
+                var typeLabel = item.state_type === 'technical'
+                    ? 'État technique'
+                    : (item.state_type === 'cleaning' ? 'État de nettoyage' : "État d'occupation");
+
+                var actor = item.user_name
+                    ? item.user_name + (item.user_email ? ' (' + item.user_email + ')' : '')
+                    : 'Système';
+
+                var previousText = (item.previous_label != null ? item.previous_label : (item.previous_value || '—'));
+                var newText = (item.new_label != null ? item.new_label : (item.new_value || '—'));
+                var serviceBadge = item.service ? ' &mdash; <span class="badge bg-secondary">' + item.service + '</span>' : '';
+                var notesHtml = item.notes
+                    ? '<div class="small text-muted mt-1"><i class="bi bi-chat-text me-1"></i>' + item.notes + '</div>'
+                    : '';
+
+                html += ''
+                    + '<div class="list-group-item">'
+                    + '  <div class="d-flex justify-content-between">'
+                    + '    <div>'
+                    + '      <div class="small text-muted">' + typeLabel + '</div>'
+                    + '      <div><strong>Ancien état:</strong> ' + previousText + '</div>'
+                    + '      <div><strong>Nouvel état:</strong> ' + newText + '</div>'
+                    + '      <div class="small mt-1"><strong>Modifié par:</strong> ' + actor + serviceBadge + '</div>'
+                    +        notesHtml
+                    + '    </div>'
+                    + '    <div class="text-end small text-muted">'
+                    + '      <div>' + (item.changed_at_full || '') + '</div>'
+                    + '      <div>' + (item.changed_at_human || '') + '</div>'
+                    + '    </div>'
+                    + '  </div>'
+                    + '</div>';
+            });
+            html += '</div>';
+
+            historyEl.innerHTML = html;
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            historyEl.innerHTML = '<p class="text-danger mb-0">Erreur lors du chargement de l\'historique.</p>';
+        });
+    };
 });
 </script>
 
+</x-app-layout>

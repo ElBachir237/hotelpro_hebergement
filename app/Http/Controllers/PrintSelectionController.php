@@ -6,6 +6,7 @@ use App\Models\Printer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class PrintSelectionController extends Controller
 {
@@ -81,15 +82,46 @@ class PrintSelectionController extends Controller
      */
     private function printQRCode(Printer $printer, $hotel)
     {
+        // Générer l'URL du formulaire (utilise route() pour une URL dynamique)
         $url = route('public.form', $hotel);
         
-        // Générer le QR code en image
+        // Générer le QR code en image avec logo si imagick est disponible
         try {
-            $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('png')
-                ->size(300)
-                ->margin(2)
-                ->errorCorrection('H')
-                ->generate($url);
+            $primaryRgb = $this->hexToRgb($hotel->primary_color ?? '#020220');
+            
+            // Vérifier si imagick est disponible pour PNG + logo
+            $logoPath = null;
+            if (extension_loaded('imagick') && $hotel->hasLogo() && $hotel->logo) {
+                $logoPath = public_path($hotel->logo);
+                // Compatibilité avec anciens chemins
+                if (strpos($hotel->logo, 'storage/') === 0 || strpos($hotel->logo, 'hotels/') === 0) {
+                    $logoPath = public_path('images/logos/' . basename($hotel->logo));
+                }
+                
+                if (!\Illuminate\Support\Facades\File::exists($logoPath)) {
+                    $logoPath = null;
+                }
+            }
+            
+            if ($logoPath) {
+                $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('png')
+                    ->size(300)
+                    ->margin(2)
+                    ->errorCorrection('H')
+                    ->color($primaryRgb[0], $primaryRgb[1], $primaryRgb[2])
+                    ->backgroundColor(255, 255, 255)
+                    ->merge($logoPath, 0.25, true)
+                    ->generate($url);
+            } else {
+                // Générer en PNG sans logo (fallback)
+                $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('png')
+                    ->size(300)
+                    ->margin(2)
+                    ->errorCorrection('H')
+                    ->color($primaryRgb[0], $primaryRgb[1], $primaryRgb[2])
+                    ->backgroundColor(255, 255, 255)
+                    ->generate($url);
+            }
             
             // Essayer d'abord l'impression d'image universelle
             if ($this->printQRCodeImageUniversal($printer, $hotel, $url, $qrCode)) {
@@ -436,5 +468,23 @@ class PrintSelectionController extends Controller
         $content .= "=================================\n";
         
         return $printer->sendToPrinter($content);
+    }
+
+    /**
+     * Convertir couleur HEX en RGB
+     */
+    protected function hexToRgb(string $hex): array
+    {
+        $hex = str_replace('#', '', $hex);
+
+        if (strlen($hex) == 3) {
+            $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+        }
+
+        return [
+            hexdec(substr($hex, 0, 2)),
+            hexdec(substr($hex, 2, 2)),
+            hexdec(substr($hex, 4, 2))
+        ];
     }
 }

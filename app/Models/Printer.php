@@ -634,7 +634,15 @@ class Printer extends Model
     private function imprimerLogo($printer)
     {
         try {
-            $sourcePath = storage_path('app/public/' . ltrim($this->logo_path, '/'));
+            // Compatibilité avec anciens chemins storage/
+            $logoPath = $this->logo_path;
+            if (strpos($logoPath, 'storage/') === 0) {
+                $logoPath = 'images/' . str_replace('storage/', '', $logoPath);
+            } elseif (strpos($logoPath, 'images/') !== 0) {
+                $logoPath = 'images/logos/' . basename($logoPath);
+            }
+            
+            $sourcePath = public_path($logoPath);
             if (file_exists($sourcePath)) {
                 $mode = $this->getConfigValue('logo_mode', 'transparent');
                 $processed = $this->preprocessLogoForThermal($sourcePath, 384, $mode);

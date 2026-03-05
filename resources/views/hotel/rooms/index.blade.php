@@ -18,35 +18,35 @@
         <div class="col-md-2">
             <div class="stat-card">
                 <i class="bi bi-key stat-icon icon-primary"></i>
-                <div class="stat-value">{{ $stats['total'] }}</div>
+                <div class="stat-value" data-stat="total">{{ $stats['total'] }}</div>
                 <div class="stat-label">Total</div>
             </div>
         </div>
         <div class="col-md-2">
             <div class="stat-card">
                 <i class="bi bi-check-circle stat-icon icon-success"></i>
-                <div class="stat-value">{{ $stats['available'] }}</div>
+                <div class="stat-value" data-stat="available">{{ $stats['available'] }}</div>
                 <div class="stat-label">Disponibles</div>
             </div>
         </div>
         <div class="col-md-2">
             <div class="stat-card">
                 <i class="bi bi-person-fill stat-icon icon-danger"></i>
-                <div class="stat-value">{{ $stats['occupied'] }}</div>
+                <div class="stat-value" data-stat="occupied">{{ $stats['occupied'] }}</div>
                 <div class="stat-label">Occupées</div>
             </div>
         </div>
         <div class="col-md-2">
             <div class="stat-card">
                 <i class="bi bi-calendar-check stat-icon icon-warning"></i>
-                <div class="stat-value">{{ $stats['reserved'] }}</div>
+                <div class="stat-value" data-stat="reserved">{{ $stats['reserved'] }}</div>
                 <div class="stat-label">Réservées</div>
             </div>
         </div>
         <div class="col-md-2">
             <div class="stat-card">
                 <i class="bi bi-tools stat-icon icon-secondary"></i>
-                <div class="stat-value">{{ $stats['maintenance'] }}</div>
+                <div class="stat-value" data-stat="maintenance">{{ $stats['maintenance'] }}</div>
                 <div class="stat-label">Maintenance</div>
             </div>
         </div>
@@ -135,20 +135,20 @@
         <div class="card-body p-0">
             @if($rooms->count() > 0)
                 <div class="table-responsive">
-                    <table class="table modern-table mb-0">
-                        <thead>
+                    <table class="table table-sm table-hover table-striped align-middle mb-0 modern-table app-table" aria-label="Liste des chambres">
+                        <thead class="table-light">
                             <tr>
-                                <th><i class="bi bi-hash"></i> Numéro</th>
-                                <th><i class="bi bi-door-open"></i> Type</th>
-                                <th><i class="bi bi-building"></i> Étage</th>
-                                <th><i class="bi bi-currency-euro"></i> Prix</th>
-                                <th><i class="bi bi-toggles"></i> Statut</th>
-                                <th class="text-end"><i class="bi bi-gear"></i> Actions</th>
+                                <th scope="col"><i class="bi bi-hash me-1 text-muted"></i>Numéro</th>
+                                <th scope="col"><i class="bi bi-door-open me-1 text-muted"></i>Type</th>
+                                <th scope="col" class="d-none d-md-table-cell"><i class="bi bi-building me-1 text-muted"></i>Étage</th>
+                                <th scope="col" class="d-none d-lg-table-cell"><i class="bi bi-currency-euro me-1 text-muted"></i>Prix</th>
+                                <th scope="col" class="table-cell-state"><i class="bi bi-toggles me-1 text-muted"></i>Statut</th>
+                                <th scope="col" class="text-end table-actions-cell" style="width: 140px;"><i class="bi bi-gear me-1 text-muted"></i>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach($rooms as $room)
-                                <tr>
+                                <tr data-room-id="{{ $room->id }}">
                                     <td>
                                         <strong class="text-primary">{{ $room->room_number }}</strong>
                                     </td>
@@ -160,19 +160,19 @@
                                             <span>{{ $room->roomType->name }}</span>
                                         </div>
                                     </td>
-                                    <td>
+                                    <td class="d-none d-md-table-cell">
                                         @if($room->floor)
                                             <i class="bi bi-layers"></i> {{ $room->floor }}
                                         @else
                                             <span class="text-muted">—</span>
                                         @endif
                                     </td>
-                                    <td>
+                                    <td class="d-none d-lg-table-cell">
                                         <span class="badge bg-success">
                                             {{ number_format($room->roomType->price, 0, ',', ' ') }} FCFA
                                         </span>
                                     </td>
-                                    <td>
+                                    <td class="table-cell-state">
                                         <div class="dropdown">
                                             <button class="btn btn-sm dropdown-toggle
                                                 @if($room->status == 'available') btn-success
@@ -221,7 +221,7 @@
                                             </ul>
                                         </div>
                                     </td>
-                                    <td class="text-end">
+                                    <td class="text-end table-actions-cell">
                                         <div class="btn-group btn-group-sm">
                                             <a href="{{ route('hotel.rooms.edit', $room) }}" 
                                                class="btn btn-outline-warning"
@@ -251,21 +251,22 @@
                     {{ $rooms->appends(request()->query())->links() }}
                 </div>
             @else
-                <div class="text-center py-5">
-                    <div class="icon-container icon-xl bg-primary-soft mb-3 mx-auto" style="width: 80px; height: 80px;">
-                        <i class="bi bi-key icon-xxl"></i>
-                    </div>
-                    <h5 class="text-muted">Aucune chambre</h5>
-                    <p class="text-muted">Créez vos premières chambres pour commencer.</p>
-                    <div class="d-flex gap-2 justify-content-center">
-                        <a href="{{ route('hotel.rooms.bulk-create') }}" class="btn btn-success btn-modern">
-                            <i class="bi bi-magic"></i> Création Rapide en Lot
-                        </a>
-                        <a href="{{ route('hotel.rooms.create') }}" class="btn btn-primary btn-modern">
-                            <i class="bi bi-plus-circle"></i> Créer une Chambre
-                        </a>
-                    </div>
-                </div>
+                <x-super.empty-table
+                    icon="bi-key"
+                    title="Aucune chambre"
+                    message="Créez vos premières chambres pour commencer."
+                >
+                    <x-slot:action>
+                        <div class="d-flex gap-2 justify-content-center flex-wrap">
+                            <a href="{{ route('hotel.rooms.bulk-create') }}" class="btn btn-success btn-modern">
+                                <i class="bi bi-magic"></i> Création rapide en lot
+                            </a>
+                            <a href="{{ route('hotel.rooms.create') }}" class="btn btn-primary btn-modern">
+                                <i class="bi bi-plus-circle"></i> Créer une chambre
+                            </a>
+                        </div>
+                    </x-slot:action>
+                </x-super.empty-table>
             @endif
         </div>
     </div>
@@ -330,19 +331,32 @@ function changeStatus(roomId, newStatus) {
     })
     .then(data => {
         if (data.success) {
-            // Afficher un message de succès
             const alert = document.createElement('div');
             alert.className = 'alert alert-success alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3';
             alert.style.zIndex = '9999';
-            alert.innerHTML = `
-                <i class="bi bi-check-circle me-2"></i>${data.message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            `;
+            alert.innerHTML = '<i class="bi bi-check-circle me-2"></i>' + (data.message || '') + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
             document.body.appendChild(alert);
-            
-            setTimeout(() => {
-                location.reload();
-            }, 1500);
+            setTimeout(function() { alert.remove(); }, 3000);
+            if (data.stats) {
+                ['total','available','occupied','reserved','maintenance'].forEach(function(k) {
+                    var el = document.querySelector('.stat-value[data-stat="' + k + '"]');
+                    if (el && data.stats[k] !== undefined) el.textContent = data.stats[k];
+                });
+            }
+            var row = document.querySelector('tr[data-room-id="' + roomId + '"]');
+            if (row && data.status) {
+                var btn = row.querySelector('.dropdown button[data-bs-toggle="dropdown"]');
+                if (btn) {
+                    var labels = { available: 'Disponible', occupied: 'Occupée', maintenance: 'Maintenance', reserved: 'Réservée' };
+                    var btnClasses = { available: 'btn-success', occupied: 'btn-danger', maintenance: 'btn-secondary', reserved: 'btn-warning' };
+                    btn.textContent = '';
+                    var icon = document.createElement('i');
+                    icon.className = 'bi bi-circle-fill icon-xs me-1';
+                    btn.appendChild(icon);
+                    btn.appendChild(document.createTextNode(labels[data.status] || data.status));
+                    btn.className = 'btn btn-sm dropdown-toggle ' + (btnClasses[data.status] || 'btn-secondary');
+                }
+            }
         } else {
             alert('❌ Erreur : ' + (data.message || 'Échec du changement de statut'));
         }

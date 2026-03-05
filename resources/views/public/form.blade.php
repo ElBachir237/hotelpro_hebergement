@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Réservation - {{ $hotel->name }}</title>
+    <title>Enregistrement - {{ $hotel->name }}</title>
     <link href="{{ asset('assets/vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/vendor/intl-tel-input/css/intlTelInput.css') }}">
@@ -475,7 +475,7 @@
                     </div>
                 @endif
                 <h1>{{ $hotel->name }}</h1>
-                <p><i class="bi bi-geo-alt"></i> Formulaire de Réservation</p>
+                <p><i class="bi bi-geo-alt"></i> Formulaire d'Enregistrement</p>
             </div>
             
             <div class="form-body">
@@ -638,13 +638,13 @@
                         {!! renderCustomFields($customFields, 0, $formConfig) !!}
                     </div>
                     
-                    <!-- SECTION 1: Type de Réservation -->
+                    <!-- SECTION 1: Type d'Enregistrement -->
                     <div class="section-card">
                         <div class="section-header">
                             <div class="section-number">1</div>
                             <div>
-                                <h3 class="section-title">Type de Réservation</h3>
-                                <p class="section-subtitle">Choisissez votre type de réservation</p>
+                                <h3 class="section-title">Type d'Enregistrement</h3>
+                                <p class="section-subtitle">Choisissez votre type d'enregistrement</p>
                             </div>
                         </div>
                         
@@ -707,10 +707,10 @@
                                 <label class="form-label">Type de Pièce d'Identité {!! $formConfig->getRequiredStar('type_piece_identite') !!}</label>
                                 <select name="type_piece_identite" id="typePieceSelect" class="form-select" {{ $formConfig->getRequiredAttribute('type_piece_identite') }}>
                                     <option value="">-- Sélectionner --</option>
-                                    <option value="CNI">Carte Nationale d'Identité (CNI)</option>
-                                    <option value="Passeport">Passeport</option>
-                                    <option value="Permis">Permis de Conduire</option>
-                                    <option value="Autre">Autre</option>
+                                    <option value="CNI" {{ old('type_piece_identite', 'CNI') === 'CNI' ? 'selected' : '' }}>Carte Nationale d'Identité (CNI)</option>
+                                    <option value="Passeport" {{ old('type_piece_identite') === 'Passeport' ? 'selected' : '' }}>Passeport</option>
+                                    <option value="Permis" {{ old('type_piece_identite') === 'Permis' ? 'selected' : '' }}>Permis de Conduire</option>
+                                    <option value="Autre" {{ old('type_piece_identite') === 'Autre' ? 'selected' : '' }}>Autre</option>
                                 </select>
                             </div>
                             @endif
@@ -725,9 +725,9 @@
                         <!-- Champs personnalisés à la position 2.5 (après Numéro de Pièce d'Identité) -->
                         {!! renderCustomFieldsAtPosition($customFields, 2, 2.5, $formConfig) !!}
                         
-                        <!-- Méthode d'upload (PC: Upload OU Caméra, Mobile: Upload seulement) -->
+                        <!-- Méthode d'upload (PC: Upload OU Caméra, Mobile: Upload seulement) - visible par défaut si type de pièce requis -->
                         @if($formConfig->isVisible('piece_identite_recto') || $formConfig->isVisible('piece_identite_verso'))
-                        <div id="uploadMethodSection" class="conditional-field mb-4">
+                        <div id="uploadMethodSection" class="conditional-field mb-4 {{ $formConfig->isRequired('piece_identite_recto') ? 'show' : '' }}">
                             <label class="form-label">Comment souhaitez-vous fournir votre pièce d'identité ?</label>
                             <div class="upload-method-buttons">
                                 <div class="upload-method-btn" id="uploadMethodBtn">
@@ -744,9 +744,9 @@
                         </div>
                         @endif
                         
-                        <!-- Upload Files -->
+                        <!-- Upload Files - affiché par défaut pour que l'utilisateur voie où envoyer le recto -->
                         @if($formConfig->isVisible('piece_identite_recto') || $formConfig->isVisible('piece_identite_verso'))
-                        <div id="uploadFilesSection" class="conditional-field">
+                        <div id="uploadFilesSection" class="conditional-field {{ $formConfig->isRequired('piece_identite_recto') ? 'show' : '' }}">
                             <div class="row">
                                 @if($formConfig->isVisible('piece_identite_recto'))
                                 <div class="col-md-6 mb-3">
@@ -932,7 +932,7 @@
                             <div class="section-number">4</div>
                             <div>
                                 <h3 class="section-title">Informations du Séjour</h3>
-                                <p class="section-subtitle">Détails de votre réservation</p>
+                                <p class="section-subtitle">Détails de votre enregistrement</p>
                             </div>
                         </div>
                         
@@ -1084,16 +1084,16 @@
                         </div>
                         
                         <div class="form-check mb-3">
-                            <input type="checkbox" name="confirmation_exactitude" class="form-check-input" id="confirmExact" required>
+                            <input type="checkbox" name="confirmation_exactitude" value="1" class="form-check-input" id="confirmExact" required>
                             <label class="form-check-label" for="confirmExact">
                                 <strong>Je confirme l'exactitude des informations <span class="required">*</span></strong>
                             </label>
                         </div>
                         
                         <div class="form-check mb-3">
-                            <input type="checkbox" name="acceptation_conditions" class="form-check-input" id="acceptCGU" required>
+                            <input type="checkbox" name="acceptation_conditions" value="1" class="form-check-input" id="acceptCGU" required>
                             <label class="form-check-label" for="acceptCGU">
-                                <strong>J'accepte les conditions de réservation et la politique de confidentialité <span class="required">*</span></strong>
+                                <strong>J'accepte les conditions d'enregistrement et la politique de confidentialité <span class="required">*</span></strong>
                             </label>
                         </div>
                         
@@ -1287,7 +1287,7 @@
                             <div class="alert alert-success mb-0">
                                 <i class="bi bi-check-circle me-2"></i>
                                 <strong>Client trouvé :</strong> ${data.client.full_name}<br>
-                                <small>${data.client.reservations_count} réservation(s) précédente(s)</small>
+                                <small>${data.client.reservations_count} enregistrement(s) précédent(s)</small>
                             </div>
                         `;
                         
@@ -1411,14 +1411,8 @@
                 }
             }
             
-            // Pré-remplir les images des pièces d'identité si disponibles
-            if (formData['piece_identite_recto_url']) {
-                loadIdentityDocumentImage('recto', formData['piece_identite_recto_url'], formData['piece_identite_recto_path']);
-            }
-            
-            if (formData['piece_identite_verso_url']) {
-                loadIdentityDocumentImage('verso', formData['piece_identite_verso_url'], formData['piece_identite_verso_path']);
-            }
+            // Ne pas pré-remplir les images depuis localStorage (évite d'afficher d'anciennes images)
+            // Les URLs piece_identite_*_url ne sont plus restaurées pour forcer l'utilisateur à re-uploader
             
             // Mapper les champs de livraison de document si nécessaire (compatibilité entre différents noms de champs)
             if (formData['piece_identite_delivery_date'] && !formData['document_delivery_date']) {
@@ -1644,9 +1638,11 @@
                 const formData = new FormData(form);
                 const data = {};
                 
-                // Sauvegarder tous les champs sauf les fichiers et la signature
+                // Sauvegarder tous les champs sauf les fichiers, la signature et les images (base64)
+                // Ne jamais sauver photo_recto/photo_verso en localStorage : évite de garder d'anciennes images
+                const keysToExclude = ['piece_identite_recto', 'piece_identite_verso', 'signature', 'photo_recto', 'photo_verso'];
                 for (let [key, value] of formData.entries()) {
-                    if (key !== 'piece_identite_recto' && key !== 'piece_identite_verso' && key !== 'signature') {
+                    if (!keysToExclude.includes(key)) {
                         data[key] = value;
                     }
                 }
@@ -1663,6 +1659,13 @@
             
             // Fonction pour restaurer les données
             function loadFormData() {
+                // Après une soumission (succès ou erreurs), ne pas restaurer d'anciennes données
+                @if(session('success') || $errors->any())
+                localStorage.removeItem(storageKey);
+                if ({{ $errors->any() ? 'true' : 'false' }}) {
+                    console.log('Formulaire rechargé après erreur de validation – données locales effacées');
+                }
+                @endif
                 const savedData = localStorage.getItem(storageKey);
                 if (!savedData) return;
                 
@@ -1670,8 +1673,12 @@
                     const data = JSON.parse(savedData);
                     console.log('Loading saved form data:', data);
                     
-                    // Restaurer tous les champs
+                    // Ne jamais restaurer les images (évite d'afficher d'anciennes photos caméra/upload)
+                    const keysToSkip = ['photo_recto', 'photo_verso', 'piece_identite_recto_url', 'piece_identite_verso_url', 'piece_identite_recto_path', 'piece_identite_verso_path'];
+                    
+                    // Restaurer tous les champs sauf les images
                     for (let [key, value] of Object.entries(data)) {
+                        if (keysToSkip.includes(key)) continue;
                         const field = document.querySelector(`[name="${key}"]`);
                         
                         if (field) {
@@ -1706,6 +1713,24 @@
             
             // Charger les données au chargement de la page
             loadFormData();
+            
+            // Après erreur de validation : vider les champs image et aperçus pour ne plus afficher d'anciennes images
+            @if($errors->any())
+            (function clearImageFieldsAfterError() {
+                const photoRectoData = document.getElementById('photoRectoData');
+                const photoVersoData = document.getElementById('photoVersoData');
+                const fileRecto = document.getElementById('fileRecto');
+                const fileVerso = document.getElementById('fileVerso');
+                const previewRecto = document.getElementById('photoRectoPreview');
+                const previewVerso = document.getElementById('photoVersoPreview');
+                if (photoRectoData) photoRectoData.value = '';
+                if (photoVersoData) photoVersoData.value = '';
+                if (fileRecto) fileRecto.value = '';
+                if (fileVerso) fileVerso.value = '';
+                if (previewRecto) previewRecto.innerHTML = '';
+                if (previewVerso) previewVerso.innerHTML = '';
+            })();
+            @endif
             
             // Sauvegarder automatiquement à chaque changement
             document.getElementById(formId).addEventListener('input', saveFormData);
@@ -1974,29 +1999,31 @@
             const photoRectoData = document.getElementById('photoRectoData');
             const photoVersoData = document.getElementById('photoVersoData');
             
-            // Fonction pour désactiver/activer les champs requis selon la section visible
+            // Fonction pour ajuster les champs requis selon la section visible
             function toggleRequiredFields() {
                 const isUploadVisible = uploadFilesSection && uploadFilesSection.classList.contains('show');
                 const isCameraVisible = cameraSection && cameraSection.classList.contains('show');
                 
-                // Désactiver les champs requis dans les sections cachées
+                // IMPORTANT : ne jamais désactiver les inputs file, sinon ils ne sont pas envoyés au serveur.
+                // On joue uniquement sur l'attribut "required" en fonction de la section visible.
                 if (fileRecto) {
+                    // Toujours actif
+                    fileRecto.removeAttribute('disabled');
+                    // Requis seulement si la section upload est visible
                     if (isUploadVisible) {
-                        fileRecto.removeAttribute('disabled');
-                        if (fileRecto.hasAttribute('required')) {
-                            // Le champ reste requis seulement si visible
-                        }
+                        fileRecto.setAttribute('required', '');
                     } else {
-                        fileRecto.setAttribute('disabled', 'disabled');
                         fileRecto.removeAttribute('required');
                     }
                 }
                 
                 if (fileVerso) {
+                    // Toujours actif
+                    fileVerso.removeAttribute('disabled');
+                    // Même logique que pour le recto si tu veux le rendre requis selon la config
                     if (isUploadVisible) {
-                        fileVerso.removeAttribute('disabled');
+                        // fileVerso.setAttribute('required', '');
                     } else {
-                        fileVerso.setAttribute('disabled', 'disabled');
                         fileVerso.removeAttribute('required');
                     }
                 }
@@ -2233,6 +2260,11 @@
                     
                     // Afficher l'aperçu
                     showImagePreview(file, 'photoRectoPreview');
+                    // Vider le champ caméra (base64) pour que l'upload soit la seule source envoyée et affichée en prévisualisation
+                    const photoRectoData = document.getElementById('photoRectoData');
+                    if (photoRectoData) {
+                        photoRectoData.value = '';
+                    }
                     console.log('✓ Fichier recto validé et chargé:', file.name);
                     
                     // Sauvegarder les données du formulaire
@@ -2267,6 +2299,11 @@
                     
                     // Afficher l'aperçu
                     showImagePreview(file, 'photoVersoPreview');
+                    // Vider le champ caméra (base64) pour que l'upload soit la seule source
+                    const photoVersoData = document.getElementById('photoVersoData');
+                    if (photoVersoData) {
+                        photoVersoData.value = '';
+                    }
                     console.log('✓ Fichier verso validé et chargé:', file.name);
                     
                     // Sauvegarder les données du formulaire
@@ -2613,7 +2650,7 @@
                     }
                     
                     if (calculatedAge < 18) {
-                        showAlert('Vous devez avoir au moins 18 ans pour effectuer une réservation.', 'warning');
+                        showAlert('Vous devez avoir au moins 18 ans pour effectuer un enregistrement.', 'warning');
                         this.value = '';
                     } else if (calculatedAge > 120) {
                         showAlert('La date de naissance n\'est pas valide.', 'error');
@@ -2859,9 +2896,9 @@
                 const formData = new FormData(form);
                 let previewHTML = '';
                 
-                // Section Type de réservation
+                // Section Type d'enregistrement
                 previewHTML += '<div class="preview-section">';
-                previewHTML += '<h6><i class="bi bi-bookmark me-2"></i>Type de Réservation</h6>';
+                previewHTML += '<h6><i class="bi bi-bookmark me-2"></i>Type d\'Enregistrement</h6>';
                 previewHTML += '<div class="preview-row"><div class="preview-label">Type:</div><div class="preview-value">' + formData.get('type_reservation') + '</div></div>';
                 if (formData.get('nom_groupe')) {
                     previewHTML += '<div class="preview-row"><div class="preview-label">Nom du Groupe:</div><div class="preview-value">' + formData.get('nom_groupe') + '</div></div>';
@@ -2881,13 +2918,14 @@
                 const fileRectoInput = document.getElementById('fileRecto');
                 const fileVersoInput = document.getElementById('fileVerso');
                 
+                // Priorité : fichier uploadé puis image caméra (base64), pour afficher ce que l'utilisateur vient de choisir
                 if (photoRectoDataValue || (fileRectoInput && fileRectoInput.files.length > 0)) {
                     previewHTML += '<div class="preview-row" style="grid-template-columns: 1fr; padding: 10px 0;">';
                     previewHTML += '<div class="preview-label mb-2"><strong>Pièce d\'Identité (Recto):</strong></div>';
-                    if (photoRectoDataValue) {
-                        previewHTML += '<img src="' + photoRectoDataValue + '" class="img-fluid rounded border" style="max-height: 200px;" alt="Recto">';
-                    } else if (fileRectoInput && fileRectoInput.files.length > 0) {
+                    if (fileRectoInput && fileRectoInput.files.length > 0) {
                         previewHTML += '<div class="text-success"><i class="bi bi-check-circle me-1"></i>Fichier recto uploadé: ' + fileRectoInput.files[0].name + '</div>';
+                    } else if (photoRectoDataValue) {
+                        previewHTML += '<img src="' + photoRectoDataValue + '" class="img-fluid rounded border" style="max-height: 200px;" alt="Recto">';
                     }
                     previewHTML += '</div>';
                 }
@@ -2895,10 +2933,10 @@
                 if (photoVersoDataValue || (fileVersoInput && fileVersoInput.files.length > 0)) {
                     previewHTML += '<div class="preview-row" style="grid-template-columns: 1fr; padding: 10px 0;">';
                     previewHTML += '<div class="preview-label mb-2"><strong>Pièce d\'Identité (Verso):</strong></div>';
-                    if (photoVersoDataValue) {
-                        previewHTML += '<img src="' + photoVersoDataValue + '" class="img-fluid rounded border" style="max-height: 200px;" alt="Verso">';
-                    } else if (fileVersoInput && fileVersoInput.files.length > 0) {
+                    if (fileVersoInput && fileVersoInput.files.length > 0) {
                         previewHTML += '<div class="text-success"><i class="bi bi-check-circle me-1"></i>Fichier verso uploadé: ' + fileVersoInput.files[0].name + '</div>';
+                    } else if (photoVersoDataValue) {
+                        previewHTML += '<img src="' + photoVersoDataValue + '" class="img-fluid rounded border" style="max-height: 200px;" alt="Verso">';
                     }
                     previewHTML += '</div>';
                 }
@@ -3008,7 +3046,10 @@
             document.getElementById('confirmSubmitBtn').addEventListener('click', async function() {
                 console.log('Confirming and submitting...');
                 document.getElementById('loadingOverlay').classList.add('show');
-                
+                // Retirer le focus du bouton avant de fermer le modal (évite l'avertissement aria-hidden)
+                if (document.activeElement && document.activeElement instanceof HTMLElement) {
+                    document.activeElement.blur();
+                }
                 bootstrap.Modal.getInstance(document.getElementById('previewModal')).hide();
                 
                 // Rafraîchir le token CSRF avant la soumission pour éviter "page expired"
@@ -3040,9 +3081,16 @@
                     // Continuer quand même avec le token existant
                 }
                 
+                // S'assurer que les champs fichier ne sont pas désactivés avant l'envoi
+                const form = document.getElementById('reservationForm');
+                const fileRectoSubmit = document.getElementById('fileRecto');
+                const fileVersoSubmit = document.getElementById('fileVerso');
+                if (fileRectoSubmit) fileRectoSubmit.removeAttribute('disabled');
+                if (fileVersoSubmit) fileVersoSubmit.removeAttribute('disabled');
+                
                 // Soumettre le formulaire
                 setTimeout(() => {
-                    document.getElementById('reservationForm').submit();
+                    form.submit();
                 }, 300);
             });
             
