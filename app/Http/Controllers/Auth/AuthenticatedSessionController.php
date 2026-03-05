@@ -47,16 +47,6 @@ class AuthenticatedSessionController extends Controller
         // Générer l'empreinte digitale de l'appareil
         $deviceFingerprint = $this->generateDeviceFingerprint($request);
 
-        // Enregistrer la nouvelle session avec toutes les informations
-        $this->sessionManager->registerSession(
-            $user,
-            $sessionId,
-            $request->ip(),
-            $request->userAgent(),
-            $rememberDevice,
-            $deviceFingerprint
-        );
-
         $request->session()->regenerate();
 
         // Mettre à jour avec le nouvel ID de session après régénération
@@ -111,6 +101,9 @@ class AuthenticatedSessionController extends Controller
         }
 
         Auth::guard('web')->logout();
+
+        $request->session()->forget('url.intended');
+        $request->session()->forget('_token');
 
         $request->session()->invalidate();
 

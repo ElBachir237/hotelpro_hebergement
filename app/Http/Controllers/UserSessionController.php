@@ -72,18 +72,11 @@ class UserSessionController extends Controller
                 ->with('error', 'Session introuvable ou vous n\'avez pas la permission de la supprimer.');
         }
 
-        // Supprimer la session
+        // Supprimer la session (table sessions + user_sessions) dans un seul bloc try/catch
         try {
-            try {
-                DB::table('sessions')
-                    ->where('id', $sessionId)
-                    ->delete();
-            } catch (\Exception $e) {
-                Log::warning('Impossible de supprimer la session de la table sessions', [
-                    'session_id' => $sessionId,
-                    'error' => $e->getMessage()
-                ]);
-            }
+            DB::table('sessions')
+                ->where('id', $sessionId)
+                ->delete();
 
             $this->sessionManager->removeSession($user, $sessionId);
 
@@ -118,16 +111,9 @@ class UserSessionController extends Controller
 
         foreach ($otherSessions as $session) {
             try {
-                try {
-                    DB::table('sessions')
-                        ->where('id', $session->session_id)
-                        ->delete();
-                } catch (\Exception $e) {
-                    Log::warning('Impossible de supprimer la session de la table sessions', [
-                        'session_id' => $session->session_id,
-                        'error' => $e->getMessage()
-                    ]);
-                }
+                DB::table('sessions')
+                    ->where('id', $session->session_id)
+                    ->delete();
 
                 $this->sessionManager->removeSession($user, $session->session_id);
                 $deletedCount++;
@@ -136,6 +122,9 @@ class UserSessionController extends Controller
                     'session_id' => $session->session_id,
                     'error' => $e->getMessage()
                 ]);
+
+                return redirect()->route('sessions.index')
+                    ->with('error', 'Une erreur est survenue lors de la déconnexion de la session.');
             }
         }
 

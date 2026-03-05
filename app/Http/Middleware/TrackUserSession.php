@@ -39,23 +39,11 @@ class TrackUserSession
                 // Vérifier si la session existe déjà
                 $sessionExists = $this->sessionManager->sessionExists($user->id, $sessionId);
                 
-                if (!$sessionExists) {
-                    // Si la session n'existe pas, l'enregistrer (nouvelle connexion)
-                    $this->sessionManager->registerSession(
-                        $user,
-                        $sessionId,
-                        $request->ip(),
-                        $request->userAgent(),
-                        false, // Ne pas marquer comme de confiance automatiquement
-                        null // L'empreinte sera générée automatiquement
-                    );
-                } else {
-                    // Sinon, juste mettre à jour l'activité
+                if ($sessionExists) {
+                    // Si la session existe, juste mettre à jour l'activité
                     $this->sessionManager->updateSessionActivity($user, $sessionId);
+                    Cache::put($cacheKey, true, now()->addMinutes(5));
                 }
-                
-                // Mettre en cache pendant 5 minutes
-                Cache::put($cacheKey, true, now()->addMinutes(5));
             }
         }
 

@@ -33,17 +33,21 @@ class ValidateUserSession
             $user = Auth::user();
             $sessionId = $request->session()->getId();
 
-            // Vérifier que la session existe dans user_sessions
-            $sessionExists = $this->sessionManager->sessionExists($user->id, $sessionId);
+            // Charger la session une seule fois
+            $session = UserSession::where('user_id', $user->id)
+                ->where('session_id', $sessionId)
+                ->first();
 
-            if (!$sessionExists) {
+            if (!$session) {
                 \Log::warning('Session invalide détectée - Déconnexion forcée', [
                     'user_id' => $user->id,
                     'session_id' => $sessionId,
                     'ip' => $request->ip(),
                 ]);
 
-                Auth::logout();
+                Auth::guard('web')->logout();
+                $request->session()->forget('url.intended');
+                $request->session()->forget('_token');
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
@@ -61,12 +65,7 @@ class ValidateUserSession
                 $request->userAgent()
             );
 
-            // Vérifier si la session est marquée comme suspecte
-            $session = \App\Models\UserSession::where('user_id', $user->id)
-                ->where('session_id', $sessionId)
-                ->first();
-
-            if ($session && $session->is_suspicious && !$session->is_trusted_device) {
+            if ($session->is_suspicious && !$session->is_trusted_device) {
                 \Log::warning('Session suspecte détectée', [
                     'user_id' => $user->id,
                     'session_id' => $sessionId,
